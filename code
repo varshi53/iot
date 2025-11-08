@@ -1,0 +1,256 @@
+EXP 1: LED BLINK
+
+CONNECTION:
+Pin 13 (digital) = LED anode(Long leg)
+GND              = LED cathode (-) 
+
+CODE:
+
+#define LED_PIN 2 // Use GPIO 2 for ESP32 or pin 13 for Arduino Uno
+void setup() {
+pinMode(LED_PIN, OUTPUT); // Set GPIO as output
+}
+void loop() {
+digitalWrite(LED_PIN, HIGH); // LED ON
+delay(1000); // Wait 1 second
+digitalWrite(LED_PIN, LOW); // LED OFF
+delay(1000); // Wait 1 second
+}
+........................................................
+EXP 2: ANALOG SENSOR INTERFACING
+CONNECTION:
+
+VCC (sensor) ──> 5V
+OUT (sensor) ──> A0
+GND (sensor) ──> GND
+
+CODE:
+
+void setup() {
+Serial.begin(9600);
+}
+void loop() {
+int analogValue = analogRead(SENSOR_PIN);
+float voltage = analogValue * (5.0 / 1023.0);
+float temperature = voltage * 100.0;
+Serial.print("Analog Value: ");
+Serial.print(analogValue);
+Serial.print("| Temperature (°C): ");
+Serial.println(temperature);
+delay(1000);
+}
+...............................................................
+EXP 3: PMW SERVOMOTOR
+CONNECTION :
+
+SERVO TO ARDUINO:
+VCC = 5v
+gnd= gnd 
+pin =3
+
+Potentiometer:
+vcc =5v
+gnd=gnd
+mid pin = A0
+
+CODE:
+#include <Servo.h>
+
+Servo servo;
+
+void setup() {
+  servo.attach(3);
+}
+
+void loop() {
+  int value = analogRead(A0);
+  int angle = map(value, 0, 1023, 0, 180);
+  servo.write(angle);
+  delay(15);
+}
+........................................................
+EXP 4:UART BETWEEN TWO MICROCONTROLLER
+
+CONNECTION:
+tx = rx
+rx = tx
+gnd=gnd
+
+CODE:
+Transmitter Code (Arduino A):
+void setup() {
+Serial.begin(9600);
+}
+void loop() {
+Serial.println(&quot;Data to Arduino B&quot;);
+delay(1000);
+}
+Receiver Code (Arduino B):
+void setup() {
+Serial.begin(9600);
+}
+void loop() {
+if (Serial.available()) {
+String data = Serial.readStringUntil(&#39;\n&#39;);
+Serial.print(&quot;Received: &quot;);
+Serial.println(data);
+}
+}
+.....................................................
+EXP 5: HTTP ESP32
+
+CONNECTION :
+OPEN ONE ESP32 in WOKWI
+
+CODE:
+#include <WiFi.h>
+#include <HTTPClient.h>
+
+const char* ssid = "Wokwi-GUEST";
+const char* password = "";
+
+void setup() {
+  Serial.begin(115200);
+  WiFi.begin(ssid, password);
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(500);
+    Serial.println("Connecting...");
+  }
+  Serial.println("WiFi Connected!");
+
+  HTTPClient http;
+
+  // GET Request
+  http.begin("https://jsonplaceholder.typicode.com/todos/1");
+  int code = http.GET();
+  if (code > 0) Serial.println(http.getString());
+  else Serial.println("GET failed");
+  http.end();
+
+  // POST Request
+  http.begin("https://postman-echo.com/post");
+  http.addHeader("Content-Type", "application/x-www-form-urlencoded");
+  code = http.POST("sensor=temp&value=30");
+  if (code > 0) Serial.println(http.getString());
+  else Serial.println("POST failed");
+  http.end();
+}
+
+void loop() {}
+.............................................................
+EXP 6: LCD 
+LM35 CONNECTION :
+
+VCC → 5V
+OUT → A0
+GND → GND
+
+LCD CONNECTION:
+
+VCC → 5V
+GND → GND
+SDA → A4
+SCL → A5
+
+CODE:
+#include <Wire.h>
+#include <LiquidCrystal_I2C.h>
+LiquidCrystal_I2C lcd(0x27, 16, 2);
+const int tempPin = A0;
+void setup() {
+  lcd.init();
+  lcd.backlight();
+  Serial.begin(9600);
+  lcd.setCursor(0, 0);
+  lcd.print("Temp Sensor");
+  delay(1000);
+  lcd.clear();
+}
+void loop() {
+  int tempValue = analogRead(tempPin);
+  float temperature = (tempValue * 5.0 / 1024.0) * 100;
+  lcd.setCursor(0, 0);
+  lcd.print("Temp: ");
+  lcd.print(temperature, 1); // Display temperature with one decimal place
+  lcd.print("C");
+  lcd.setCursor(0, 1);
+  lcd.print("                "); // Clear the second line
+  lcd.setCursor(0, 1);
+  lcd.print("Temp Sensor"); // Optional: display additional info
+  Serial.print("Temperature: ");
+  Serial.print(temperature);
+  Serial.println(" C");
+  delay(1000);
+}
+..........................................................
+EXP 7: MULTITASKING WITH ESP32
+CONNECTION :
+
+Potentiometer middle pin → GPIO 34 (analog input)
+
+One side → 3.3V
+
+Other side → GND
+
+CODE:
+#include <Arduino.h>
+
+// Potentiometer connected to GPIO 34 (analog input)
+const int potPin = 34;
+
+void Task1(void *pvParameters) {
+  while (1) {
+    int potValue = analogRead(potPin); // Read potentiometer
+    Serial.print("Task 1 - Potentiometer Value: ");
+    Serial.println(potValue);
+    vTaskDelay(1000 / portTICK_PERIOD_MS); // 1 second delay
+  }
+}
+
+void Task2(void *pvParameters) {
+  while (1) {
+    Serial.println("Task 2 is running");
+    vTaskDelay(500 / portTICK_PERIOD_MS); // 0.5 second delay
+  }
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(potPin, INPUT);
+
+  // Create FreeRTOS tasks
+  xTaskCreate(Task1, "Task1", 1000, NULL, 1, NULL);
+  xTaskCreate(Task2, "Task2", 1000, NULL, 1, NULL);
+}
+
+void loop() {
+  // Empty - tasks are managed by FreeRTOS
+}
+.............................................................
+EXP 8: BLUETOOTH
+CONNECTION :
+
+VCC	5V
+GND	GND
+TXD	10 (RX)
+RXD	11 (TX)
+STATE	7
+
+CODE:
+#include <SoftwareSerial.h>
+SoftwareSerial BT(10, 11); // RX, TX
+const int statePin = 7;
+
+void setup() {
+  Serial.begin(9600);
+  BT.begin(9600);
+  pinMode(statePin, INPUT);
+  Serial.println("HC-05 Bluetooth Ready");
+}
+
+void loop() {
+  Serial.println(digitalRead(statePin) ? "✅ Bluetooth Connected" : "❌ Not Connected");
+  delay(1000); // print every 1 second
+}
+
+.............................................................
